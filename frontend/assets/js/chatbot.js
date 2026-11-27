@@ -1,5 +1,6 @@
 'use strict';
 
+
 /**
  * Assistente Edu.
  * - Conversa com /api/chat.
@@ -15,6 +16,7 @@
   const CAMPOS_PERFIL = ['nome', 'area_interesse', 'situacao_atual', 'objetivo', 'expectativa', 'cidade_estado'];
   const MAX_MENSAGENS = 40;
 
+
   // Formatação: **negrito**, *itálico*, __sublinhado__ e links (https:// ou www., ou [texto](endereço)).
   const PADRAO_FORMATO = /\[([^\]]+)\]\(\s*((?:https?:\/\/|www\.)[^)\s]+)\s*\)|((?:https?:\/\/|www\.)[^\s)<>"']+)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\n]+)\*/g;
   const RE_SEPARADOR = /^(\*\s*\*\s*\*+|-{3,}|_{3,})$/;
@@ -22,8 +24,10 @@
   const RE_ITEM = /^[-•*]\s+(.*)$/;
   const RE_NUMERO = /^\d+[.)]\s+(.*)$/;
 
+
   const botao = document.querySelector('[data-chatbot-toggle]');
   if (!botao) return;
+
 
   const painel = document.createElement('section');
   painel.id = 'chatbot';
@@ -55,14 +59,17 @@
     <div class="chat-apagar"><button type="button" data-chatbot-apagar>Apagar meus dados desta conversa</button></div>`;
   document.body.appendChild(painel);
 
+
   const log = painel.querySelector('[data-chatbot-log]');
   const form = painel.querySelector('[data-chatbot-form]');
   const input = painel.querySelector('[data-chatbot-input]');
   const enviar = painel.querySelector('[data-chatbot-send]');
 
+
   // ---------- Armazenamento no navegador ----------
   let estado = { mensagens: [], perfil: {} };
   let ocupado = false;
+
 
   function carregarEstado() {
     try {
@@ -71,9 +78,11 @@
     } catch (e) { /* dados corrompidos: começa do zero */ }
   }
 
+
   function salvarEstado() {
     try { localStorage.setItem(CHAVE_ESTADO, JSON.stringify(estado)); } catch (e) { /* armazenamento cheio ou bloqueado */ }
   }
+
 
   function apagarTudo() {
     try { localStorage.removeItem(CHAVE_ESTADO); } catch (e) { /* ignora */ }
@@ -81,6 +90,7 @@
     log.innerHTML = '';
     registrar({ tipo: 'texto', autor: 'bot', texto: SAUDACAO });
   }
+
 
   // ---------- Montagem segura de elementos ----------
   function criarTexto(tag, texto, estilo) {
@@ -90,7 +100,9 @@
     return el;
   }
 
+
   function rolarParaFim() { log.scrollTop = log.scrollHeight; }
+
 
   function criarLink(texto, url) {
     const endereco = /^www\./.test(url) ? 'https://' + url : url;
@@ -102,6 +114,7 @@
     link.textContent = texto;
     return link;
   }
+
 
   // Escreve um trecho de texto aplicando negrito, itálico, sublinhado e links.
   function anexarTextoComLinks(elemento, texto) {
@@ -140,6 +153,7 @@
     }
   }
 
+
   // ---------- Renderização ----------
   function desenharTexto(entrada) {
     const bolha = document.createElement('div');
@@ -150,10 +164,12 @@
       return;
     }
 
+
     // Resposta do Edu: títulos (#), separadores (---), listas (- ou 1.) e parágrafos.
     let paragrafo = [];
     let lista = null;
     let tipoLista = null;
+
 
     function fecharParagrafo() {
       if (!paragrafo.length) return;
@@ -164,6 +180,7 @@
       paragrafo = [];
     }
 
+
     function fecharLista() {
       if (!lista) return;
       bolha.appendChild(lista);
@@ -171,9 +188,11 @@
       tipoLista = null;
     }
 
+
     String(entrada.texto).split('\n').forEach(function (bruta) {
       const linha = bruta.trim();
       if (!linha) { fecharParagrafo(); fecharLista(); return; }
+
 
       if (RE_SEPARADOR.test(linha)) {
         fecharParagrafo(); fecharLista();
@@ -182,6 +201,7 @@
         bolha.appendChild(separador);
         return;
       }
+
 
       const titulo = linha.match(RE_TITULO);
       if (titulo) {
@@ -192,6 +212,7 @@
         bolha.appendChild(h);
         return;
       }
+
 
       const numero = linha.match(RE_NUMERO);
       const item = numero ? { tipo: 'ol', texto: numero[1] } : (linha.match(RE_ITEM) ? { tipo: 'ul', texto: linha.match(RE_ITEM)[1] } : null);
@@ -209,6 +230,7 @@
         return;
       }
 
+
       fecharLista();
       paragrafo.push(linha);
     });
@@ -216,6 +238,7 @@
     fecharLista();
     log.appendChild(bolha);
   }
+
 
   function desenharCards(itens) {
     itens.forEach(function (op) {
@@ -246,6 +269,7 @@
     });
   }
 
+
   function desenharCaminhos(rotulo, itens) {
     const bloco = document.createElement('div');
     bloco.className = 'chat-links';
@@ -264,12 +288,14 @@
     log.appendChild(bloco);
   }
 
+
   function desenharEntrada(entrada) {
     if (entrada.tipo === 'texto') desenharTexto(entrada);
     else if (entrada.tipo === 'cards') desenharCards(entrada.itens);
     else if (entrada.tipo === 'caminhos') desenharCaminhos(entrada.rotulo, entrada.itens);
     rolarParaFim();
   }
+
 
   function registrar(entrada) {
     estado.mensagens.push(entrada);
@@ -278,11 +304,13 @@
     desenharEntrada(entrada);
   }
 
+
   function redesenharConversa() {
     log.innerHTML = '';
     estado.mensagens.forEach(desenharEntrada);
     if (!estado.mensagens.length) registrar({ tipo: 'texto', autor: 'bot', texto: SAUDACAO });
   }
+
 
   function historicoParaApi() {
     return estado.mensagens
@@ -290,6 +318,7 @@
       .slice(-6)
       .map(function (e) { return { papel: e.autor === 'user' ? 'usuario' : 'edu', texto: e.texto.slice(0, 300) }; });
   }
+
 
   function juntarPerfil(novo) {
     if (!novo || typeof novo !== 'object') return;
@@ -300,6 +329,7 @@
     salvarEstado();
   }
 
+
   // ---------- Conversa ----------
   function desligarChat(mensagemFinal) {
     if (mensagemFinal) registrar({ tipo: 'texto', autor: 'bot', texto: mensagemFinal });
@@ -308,9 +338,11 @@
     botao.style.setProperty('display', 'none', 'important');
   }
 
+
   async function enviarMensagem(texto) {
     const mensagem = texto.trim();
     if (!mensagem || ocupado) return;
+
 
     ocupado = true;
     enviar.disabled = true;
@@ -321,6 +353,7 @@
     log.appendChild(pensando);
     rolarParaFim();
 
+
     try {
       const resposta = await fetch(API_URL, {
         method: 'POST',
@@ -329,14 +362,17 @@
       });
       pensando.remove();
 
+
       if (resposta.status === 429) {
         registrar({ tipo: 'texto', autor: 'bot', texto: 'Recebi muitas mensagens em pouco tempo. Aguarde um minuto e tente de novo.' });
         return;
       }
       if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
 
+
       const dados = await resposta.json();
       if (dados.chat_indisponivel) { desligarChat(dados.texto); return; }
+
 
       registrar({ tipo: 'texto', autor: 'bot', texto: dados.texto });
       if (Array.isArray(dados.oportunidades) && dados.oportunidades.length) {
@@ -360,6 +396,7 @@
     }
   }
 
+
   function abrir(aberto) {
     painel.hidden = !aberto;
     botao.setAttribute('aria-expanded', String(aberto));
@@ -369,35 +406,48 @@
     }
   }
 
+
   // ---------- Inicialização ----------
   carregarEstado();
 
+
   painel.querySelector('[data-chatbot-apagar]').addEventListener('click', apagarTudo);
+
 
   fetch(API_URL.replace('/api/chat', '/api/status'))
     .then(function (r) { return r.json(); })
     .then(function (dados) { if (dados && dados.disponivel === false) desligarChat(); })
     .catch(function () { /* se a consulta falhar, o chat fica visível */ });
 
+
   botao.addEventListener('click', function (evento) {
     evento.preventDefault();
     abrir(painel.hidden);
   });
+
 
   painel.querySelector('[data-chatbot-close]').addEventListener('click', function () {
     abrir(false);
     botao.focus();
   });
 
+
   form.addEventListener('submit', function (evento) {
     evento.preventDefault();
     enviarMensagem(input.value);
   });
 
+
+  // Sugestões: apenas preenchem o campo de texto; a pessoa decide quando enviar.
   painel.querySelector('[data-chatbot-chips]').addEventListener('click', function (evento) {
     const sugestao = evento.target.closest('[data-sugestao]');
-    if (sugestao) enviarMensagem(sugestao.dataset.sugestao);
+    if (!sugestao) return;
+    input.value = sugestao.dataset.sugestao;
+    input.focus();
+    const fim = input.value.length;
+    input.setSelectionRange(fim, fim);
   });
+
 
   document.addEventListener('keydown', function (evento) {
     if (evento.key === 'Escape' && !painel.hidden) abrir(false);
